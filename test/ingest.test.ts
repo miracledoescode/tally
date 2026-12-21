@@ -91,3 +91,19 @@ test('no float parsing anywhere in src', async () => {
     expect(await readFile(`src/${name}`, 'utf8'), name).not.toMatch(/parseFloat|\bNumber\s*\(/);
   }
 });
+
+test('a currency the rail does not carry rejects the file', async () => {
+  await expect(ingestBankA(sql, bank(good, 'BNK-2,TLY-2,1.00,0.00,USDC,2026-01-06T10:00:00Z'))).rejects.toThrow(/currency/);
+  await expect(ingestChainC(sql, JSON.stringify([{ ...transfer, currency: 'USD', amount: '1.00' }]))).rejects.toThrow(/currency/);
+  const payout = {
+    id: 'pay-1', reference: 'TLY-1', amount: '1.00', currency: 'GBP', beneficiary_ref: 'ben-1',
+    created_at: '2026-01-06T10:00:00Z', expected_rail: 'chainC',
+  };
+  await expect(ingestLedger(sql, JSON.stringify([payout]))).rejects.toThrow(/currency/);
+  expect(await rowCount()).toBe(0n);
+});
+
+test('a timestamp finer than a millisecond is rejected rather than cut short', async () => {
+  await expect(ingestBankA(sql, bank(good.replace('10:00:00Z', '10:00:00.123456Z')))).rejects.toThrow();
+  expect(await rowCount()).toBe(0n);
+});

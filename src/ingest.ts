@@ -2,13 +2,16 @@
 import type { JSONValue, Sql } from 'postgres';
 import { z } from 'zod';
 import { CURRENCIES, parseAmount } from './money.js';
-import type { Source } from './rules.js';
+import { RAIL_CURRENCIES, type Source } from './rules.js';
 
 type Db = Sql<{ bigint: bigint }>;
 
 const id = z.string().min(1);
 const currency = z.enum(CURRENCIES);
-const time = z.iso.datetime();
+const onRail = (rail: Source, c: (typeof CURRENCIES)[number]) => RAIL_CURRENCIES[rail].includes(c);
+const wrongRail = { message: 'this rail does not carry that currency', path: ['currency'] };
+// the database client keeps milliseconds, so anything finer would be silently cut
+const time = z.iso.datetime().refine((t) => !/\.\d{4}/.test(t), 'timestamp is finer than a millisecond');
 
 const payout = z.strictObject({
   id,
@@ -18,7 +21,7 @@ const payout = z.strictObject({
   beneficiary_ref: id,
   created_at: time,
   expected_rail: z.enum(['bankA', 'pspB', 'chainC']),
-});
+}).refine((p) => onRail(p.expected_rail, p.currency), wrongRail);
 
 const BANK_COLUMNS = ['txn_id', 'reference', 'net_amount', 'fee', 'currency', 'value_date'];
 const bankLine = z.strictObject({
@@ -26,7 +29,7 @@ const bankLine = z.strictObject({
   reference: z.string(),
   net_amount: z.string(),
   fee: z.string(),
-  currency,
+  currency: currency.refine((c) => onRail('bankA', c), 'bankA does not carry this currency'),
   value_date: time,
 });
 
@@ -34,7 +37,7 @@ const transfer = z.strictObject({
   tx_hash: id,
   block_time: time,
   amount: z.string(),
-  currency,
+  currency: currency.refine((c) => onRail('chainC', c), 'chainC does not carry this currency'),
   memo: id.optional(),
 });
 

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { EXPONENT, formatAmount, type Currency } from './money.js';
-import { FEE_TOLERANCE_MINOR, WINDOW_DAYS, type Source } from './rules.js';
+import { RAIL_CURRENCIES, WINDOW_DAYS, type Source } from './rules.js';
 
 /** How many payouts (or stray rows) of each kind to make, per rail. */
 export const CONFIG = {
@@ -20,11 +20,6 @@ export const CONFIG = {
 };
 type Kind = keyof typeof CONFIG;
 
-const RAIL_CURRENCIES: Record<Source, Currency[]> = {
-  bankA: ['USD', 'EUR'],
-  pspB: ['USD', 'EUR', 'GBP'],
-  chainC: ['USDC'],
-};
 const HOUR = 3_600_000;
 const START = Date.UTC(2026, 0, 5);
 
@@ -114,7 +109,7 @@ export function generate(seed: number): Record<string, string> {
             result = exception('provider_only');
             break;
           case 'feeWithin':
-            add(shortBy(1n + BigInt(rng(Number.parseInt(FEE_TOLERANCE_MINOR[currency].toString(), 10)))));
+            add(shortBy((1n + BigInt(rng(50))) * (unit / 100n))); // 1 to 50 cents
             result = matched('fee_tolerance');
             break;
           case 'amountMismatch':
