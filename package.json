@@ -11,7 +11,8 @@
   "scripts": {
     "test": "vitest run",
     "lint": "eslint . && tsc --noEmit",
-    "db:migrate": "tsx --env-file-if-exists=.env src/migrate.ts"
+    "db:migrate": "tsx --env-file-if-exists=.env src/migrate.ts",
+    "gen": "tsx src/gen.ts"
   },
   "dependencies": {
     "postgres": "^3.4.11",
