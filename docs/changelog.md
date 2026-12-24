@@ -1,5 +1,6 @@
 # Changelog
 
+- 2026-12-24: list, resolve and report on exceptions from the command line.
 - 2026-12-24: `pnpm recon run` matches payouts and opens exceptions; reruns change nothing.
 - 2026-12-24: signed pspB webhook; replays are no-ops.
 - 2026-12-22: ledger, bank and chain files load, and a bad file is rejected whole.
