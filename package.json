@@ -13,6 +13,7 @@
     "lint": "eslint . && tsc --noEmit",
     "db:migrate": "tsx --env-file-if-exists=.env src/migrate.ts",
     "gen": "tsx src/gen.ts",
+    "recon": "tsx --env-file-if-exists=.env src/recon.ts",
     "webhook": "tsx --env-file-if-exists=.env src/webhook.ts"
   },
   "dependencies": {
