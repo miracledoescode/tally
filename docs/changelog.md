@@ -1,5 +1,6 @@
 # Changelog
 
+- 2026-12-24: version 1.0.0.
 - 2026-12-24: a bad pspB file now writes nothing.
 - 2026-12-24: README; fixed matching edge cases found in review.
 - 2026-12-24: list, resolve and report on exceptions from the command line.
