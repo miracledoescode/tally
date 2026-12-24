@@ -1,5 +1,6 @@
 # Changelog
 
+- 2026-12-24: signed pspB webhook; replays are no-ops.
 - 2026-12-22: ledger, bank and chain files load, and a bad file is rejected whole.
 - 2026-12-22: `pnpm gen --seed 42` makes synthetic data with known faults.
 - 2026-12-22: database schema with an append-only audit table.

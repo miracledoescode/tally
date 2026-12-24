@@ -12,7 +12,8 @@
     "test": "vitest run",
     "lint": "eslint . && tsc --noEmit",
     "db:migrate": "tsx --env-file-if-exists=.env src/migrate.ts",
-    "gen": "tsx src/gen.ts"
+    "gen": "tsx src/gen.ts",
+    "webhook": "tsx --env-file-if-exists=.env src/webhook.ts"
   },
   "dependencies": {
     "postgres": "^3.4.11",

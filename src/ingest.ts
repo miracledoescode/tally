@@ -4,7 +4,9 @@ import { z } from 'zod';
 import { CURRENCIES, parseAmount } from './money.js';
 import { RAIL_CURRENCIES, type Source } from './rules.js';
 
-type Db = Sql<{ bigint: bigint }>;
+export type Db = Sql<{ bigint: bigint }>;
+
+export class ConflictError extends Error {}
 
 const id = z.string().min(1);
 const currency = z.enum(CURRENCIES);
@@ -136,7 +138,7 @@ export async function insertProviderRows(sql: Db, source: Source, rows: Provider
         WHERE source = ${source} AND external_id = ${r.externalId}
           AND reference IS NOT DISTINCT FROM ${r.reference} AND amount_minor = ${r.amount}
           AND fee_minor = ${r.fee} AND currency = ${r.currency} AND settled_at = ${r.settledAt}`;
-      if (!same) throw new Error(`${source} row ${r.externalId} already exists with different content`);
+      if (!same) throw new ConflictError(`${source} row ${r.externalId} already exists with different content`);
     }
     return { inserted };
   });
@@ -148,4 +150,33 @@ function rejectRepeats(ids: string[]) {
     if (seen.has(value)) throw new Error(`id ${value} appears twice in one file`);
     seen.add(value);
   }
+}
+
+const settlement = z.strictObject({
+  id,
+  type: z.literal('payment.settled'),
+  data: z
+    .strictObject({
+      reference: id.optional(),
+      amount: z.string(),
+      fee: z.string(),
+      currency,
+      settled_at: time,
+    })
+    .refine((d) => onRail('pspB', d.currency), wrongRail),
+});
+
+/** One pspB webhook body. The event id is the row id, so a replay is a no-op. */
+export function parsePspEvent(body: string): ProviderRow {
+  const event = settlement.parse(JSON.parse(body));
+  const { data } = event;
+  return {
+    externalId: event.id,
+    reference: data.reference ?? null,
+    amount: parseAmount(data.amount, data.currency),
+    fee: parseAmount(data.fee, data.currency),
+    currency: data.currency,
+    settledAt: data.settled_at,
+    raw: event,
+  };
 }
