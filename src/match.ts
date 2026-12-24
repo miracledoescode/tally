@@ -76,7 +76,7 @@ export function match(payouts: Payout[], allRows: Row[], made: Match[], held: Se
   const candidates = new Map<bigint, Payout[]>();
   const claims = new Map<string, number>();
   for (const r of rows) {
-    if (r.reference !== null || used.has(r.id) || held.has(r.id)) continue;
+    if (r.reference !== null || used.has(r.id)) continue; // held rows still compete
     const found = open.filter((p) => p.amount === r.amount && fits(p, r));
     if (!found.length) continue;
     candidates.set(r.id, found);
@@ -86,7 +86,7 @@ export function match(payouts: Payout[], allRows: Row[], made: Match[], held: Se
   for (const r of rows) {
     const found = candidates.get(r.id);
     if (!found) continue;
-    if (found.length === 1 && claims.get(found[0]!.id) === 1) take(found[0]!, [r], 'amount_window');
+    if (!held.has(r.id) && found.length === 1 && claims.get(found[0]!.id) === 1) take(found[0]!, [r], 'amount_window');
     else ambiguous.add(r.id);
   }
 

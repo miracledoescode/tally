@@ -82,3 +82,10 @@ test('a row held as ambiguous stays with a person', () => {
   expect(result.matches).toEqual([]);
   expect(result.exceptions.map((e) => e.reason)).toEqual(['ambiguous', 'missing_at_provider']);
 });
+
+test('a later row cannot take a payout that held rows still claim', () => {
+  const [first, second, later] = [row(null), row(null), row(null)];
+  const result = match([payout('p')], [first, second, later], [], new Set([first.id, second.id]));
+  expect(result.matches).toEqual([]);
+  expect(result.exceptions.filter((e) => e.reason === 'ambiguous')).toHaveLength(3);
+});

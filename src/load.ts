@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
-import { ingestBankA, ingestChainC, ingestLedger, type Db } from './ingest.js';
+import { ingestBankA, ingestChainC, ingestLedger, parsePspEvent, type Db } from './ingest.js';
 import { createWebhookServer, PATH, sign } from './webhook.js';
 
 export async function loadFixtures(sql: Db, dir: string) {
@@ -17,6 +17,9 @@ export async function loadFixtures(sql: Db, dir: string) {
 }
 
 async function deliver(sql: Db, events: unknown[]) {
+  // a bad file must write nothing, and deliveries are stored one by one
+  for (const event of events) parsePspEvent(JSON.stringify(event));
+
   const secret = randomBytes(32).toString('hex');
   const server = createWebhookServer(sql, secret);
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));

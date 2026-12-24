@@ -94,7 +94,8 @@ export async function reconcile(sql: Db, from: string, to: string) {
         (e.rowId !== null && matchedRows.has(e.rowId)) || (e.rowId === null && paid.has(e.payoutId!));
       const replaced =
         (e.rowId !== null && relisted.has(e.rowId)) || (e.rowId === null && rePaid.has(e.payoutId!));
-      if (!nowMatched && !replaced && !inRun(e)) continue;
+      // otherwise its explanation belongs to another window, and it stays listed until that window runs
+      if (!nowMatched && !replaced) continue;
       await tx`
         INSERT INTO events (type, run_id, exception_id, data)
         VALUES ('exception_resolved', ${runId}, ${e.id}, ${tx.json({ as: nowMatched ? 'matched' : 'superseded' })})`;
