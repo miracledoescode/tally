@@ -30,6 +30,16 @@ export async function migrate(sql: Sql<{ bigint: bigint }>, dir = MIGRATIONS_DIR
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const sql = connect();
   try {
+    // a container started a moment ago may not be accepting connections yet
+    for (let tries = 1; ; tries++) {
+      try {
+        await sql`SELECT 1`;
+        break;
+      } catch (error) {
+        if (tries === 30) throw error;
+        await new Promise((done) => setTimeout(done, 1000));
+      }
+    }
     const applied = await migrate(sql);
     console.log(applied.length ? `applied: ${applied.join(', ')}` : 'nothing to apply');
   } finally {
