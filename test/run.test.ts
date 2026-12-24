@@ -161,3 +161,23 @@ test('a pspB file with one bad event writes none of its events', async () => {
 
   expect(await sql`SELECT 1 FROM provider_rows WHERE source = 'pspB'`).toHaveLength(0);
 });
+
+test('a pspB file that conflicts with itself or with stored rows writes none of its events', async () => {
+  const sql = await database('tally_test_conflict');
+  const dir = await mkdtemp(join(tmpdir(), 'tally-conflict-'));
+  await writeFixtures(42, dir);
+  const events = JSON.parse(await readFile(join(dir, 'pspB.json'), 'utf8'));
+  const changed = { ...events[0], data: { ...events[0].data, amount: '1.00' } };
+  const load = async (list: unknown[]) => {
+    await writeFile(join(dir, 'pspB.json'), JSON.stringify(list));
+    return loadFixtures(sql, dir);
+  };
+  const stored = async () => (await sql`SELECT count(*) FROM provider_rows WHERE source = 'pspB'`)[0]!.count;
+
+  await expect(load([...events.slice(0, 9), changed])).rejects.toThrow(/twice/);
+  expect(await stored()).toBe(0n);
+
+  await load([events[0]]);
+  await expect(load([...events.slice(1, 9), changed])).rejects.toThrow(/different/);
+  expect(await stored()).toBe(1n);
+});

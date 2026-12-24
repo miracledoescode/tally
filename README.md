@@ -36,15 +36,15 @@ pnpm recon resolve 1 --as written_off --note "checked with the provider"
 
 Seed 42 gives 128 provider rows: 104 match and 30 exceptions open, six each of missing, provider-only, amount mismatch, duplicate and late. `fixtures/seed-42/expected.json` lists every fault that was planted, and the tests check the run against it.
 
-`pnpm test` and `pnpm lint` need the database container running.
+`pnpm test` needs the database container running.
 
 ## How matching works
 
-Rules are tried in this order:
+The rules:
 
 1. **Reference.** Same reference, currency and rail, inside the settlement window, exact amount.
 2. **Amount and window.** For rows with no reference, and only when one row and one payout fit each other. A payout that has rows of its own is never given to a stray row.
-3. **Fee tolerance.** Same reference, short by no more than 0.50.
+3. **Fee tolerance.** Same reference, short by no more than 0.50. Skipped when several rows add up exactly, which makes it a partial.
 4. **Partial.** Several rows with the same reference that add up exactly.
 
 Settlement windows count from when the payout was created: bankA 3 days, pspB 2, chainC 1. A fee reported by the provider does not excuse a bigger shortfall.
@@ -66,7 +66,7 @@ The run window (`--from`, `--to`, UTC dates) decides what is written and counted
 
 `pnpm webhook` listens on `127.0.0.1:8787` at `/webhooks/pspB`. Set `WEBHOOK_SECRET` (16 characters or more) in `.env`. Send `x-pspb-timestamp` (Unix seconds) and `x-pspb-signature`, the hex HMAC-SHA256 of `<timestamp>.<raw body>`.
 
-`pnpm recon ingest` uses the same endpoint with a one-off secret, so you don't need to set one for the walkthrough.
+`pnpm recon ingest` reads `pspB.json` as a file, so the walkthrough needs no secret.
 
 ## Limits
 
